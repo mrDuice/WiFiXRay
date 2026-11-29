@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en" data-theme="scifi" data-fx="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi X-Ray</title>
+<script>
+try{var d=document.documentElement,t=localStorage.getItem("wfx-theme"),f=localStorage.getItem("wfx-fx");
+if(t)d.dataset.theme=t;d.dataset.fx=f||(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"on");}catch(e){}
+</script>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#1b2430; --mute:#5f6b7a; --line:#dde1e7; --accent:#1c6b8f; --accent-ink:#fff;
+  --good:#17784f; --ok:#8a6200; --warn:#b84f0a; --bad:#b3261e; --info:#5f6b7a; --track:#e6e9ee; --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12161c; --panel:#1a2028; --ink:#e6eaf0; --mute:#9aa6b5; --line:#2b3440; --accent:#5db4d9; --accent-ink:#0c1a22;
+    --good:#4ccb93; --ok:#e0b34a; --warn:#f08a4b; --bad:#ff7b72; --info:#9aa6b5; --track:#2b3440; color-scheme:dark;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 18px 48px}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.25}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:18px;letter-spacing:.2px}
+.top .tools{display:flex;gap:16px;align-items:center;font-size:13px;color:var(--mute)}
+.top label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.link:disabled{color:var(--mute);text-decoration:none;cursor:default}
+
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px 22px 20px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.hero .lead{min-width:0}
+.hero .tag{color:var(--mute);font-size:14px;margin-bottom:2px}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score .n{font-size:56px;font-weight:650;line-height:1;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.score .n small{font-size:24px;font-weight:500;color:var(--mute);letter-spacing:0}
+.score .w{font-size:24px;font-weight:600}
+.bar{height:8px;background:var(--track);border-radius:99px;overflow:hidden;margin:14px 0 10px;max-width:520px}
+.bar i{display:block;height:100%;width:0;background:currentColor;border-radius:99px;transition:width .5s ease}
+.hero .head{font-size:16px}
+.hero .sub{color:var(--mute);font-size:13px;margin-top:4px}
+.act{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:230px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:12px 20px;font-weight:600;font-size:16px}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:default}
+.act .hint{font-size:12.5px;color:var(--mute);text-align:center}
+.prog{display:none}
+.running .prog{display:block}
+.running .hint{display:none}
+.prog .step{font-size:13.5px;margin-bottom:6px}
+.prog .pb{height:6px;background:var(--track);border-radius:99px;overflow:hidden}
+.prog .pb i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s linear}
+.prog .live{font-size:12.5px;color:var(--mute);margin-top:4px;min-height:18px}
+
+.tone-good{color:var(--good)}.tone-ok{color:var(--ok)}.tone-warn{color:var(--warn)}.tone-bad{color:var(--bad)}.tone-info{color:var(--info)}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 10px;display:flex;flex-direction:column;min-width:0}
+.card .k{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:7px}
+.card .k b{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block}
+.card.tone-good .k b{background:var(--good)}.card.tone-ok .k b{background:var(--ok)}.card.tone-warn .k b{background:var(--warn)}
+.card.tone-bad .k b{background:var(--bad)}.card.tone-info .k b{background:var(--accent)}
+.card .v{font-size:25px;font-weight:620;margin:6px 0 0;letter-spacing:-.3px;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}
+.card .v small{font-size:12.5px;font-weight:500;color:var(--mute);letter-spacing:0;margin-left:3px}
+.card .n{font-size:13.5px;margin-top:2px}
+.card .s{font-size:12.5px;color:var(--mute);margin-top:1px;min-height:19px}
+.card .foot{margin-top:auto;padding-top:8px;font-size:12.5px;display:flex;justify-content:space-between;gap:6px;color:var(--mute)}
+.card.empty .v{color:var(--mute)}
+
+section.block{margin-top:26px}
+section.block>h2{font-size:17px;margin-bottom:10px}
+.advice{display:grid;gap:8px}
+.item{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.item.high{border-left-color:var(--bad)}.item.med{border-left-color:var(--warn)}.item.low{border-left-color:var(--ok)}
+.item.good{border-left-color:var(--good)}.item.info{border-left-color:var(--info)}
+.item h3{font-size:15px}
+.item p{margin:3px 0 0;color:var(--mute);font-size:13.5px}
+.item .fix{margin-top:6px;font-size:14px;color:var(--ink)}
+.item .fix span{font-weight:600}
+.item.good,.item.info{padding:9px 14px}
+.empty-note{color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r);padding:16px}
+
+details.adv{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+details.adv>summary{cursor:pointer;padding:14px 16px;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"Show";font-weight:400;font-size:13px;color:var(--accent)}
+details.adv[open]>summary::after{content:"Hide"}
+.advbody{padding:0 16px 16px;display:grid;gap:22px}
+.advbody h3{font-size:14px;margin-bottom:8px}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;margin:0;font-size:13.5px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.mine td{font-weight:600}
+.chan{display:grid;grid-template-columns:34px 1fr 90px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}
+.chan .t{height:10px;background:var(--track);border-radius:3px;overflow:hidden}
+.chan .t i{display:block;height:100%;background:var(--mute);opacity:.6}
+.chan.mine .t i{background:var(--accent);opacity:1}
+.chan.mine{font-weight:600}
+.chan span:last-child{color:var(--mute);text-align:right}
+.tiny{font-size:12.5px;color:var(--mute)}
+.plan{display:flex;gap:8px;align-items:center;font-size:13.5px;flex-wrap:wrap}
+.plan input{width:90px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.notes{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
+.err{color:var(--bad);font-size:13.5px}
+footer{margin-top:28px;font-size:12.5px;color:var(--mute);text-align:center}
+.priv .pii{filter:blur(6px);user-select:none}
+.report .live-only{display:none!important}
+
+@media (max-width:860px){.cards{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
+@media (max-width:420px){.cards{grid-template-columns:1fr}.score .n{font-size:46px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media print{.live-only{display:none!important}body{background:#fff}}
+
+/* ===================== SCI-FI THEME (default) =====================
+   Only transform / opacity / stroke-dashoffset are animated, so the browser can run
+   them on the GPU compositor. "Effects" off (or reduced-motion) stops every animation. */
+.sf-only,.sfi{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinc{from{transform:translateY(-50%) rotate(0)}to{transform:translateY(-50%) rotate(360deg)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes drift{to{transform:translate(48px,48px)}}
+@keyframes beam{from{transform:translateY(-140px)}to{transform:translateY(100vh)}}
+@keyframes rpulse{0%{transform:scale(.1);opacity:.7}100%{transform:scale(1);opacity:0}}
+@keyframes halo{0%{opacity:.95;transform:scale(1)}16%{opacity:0;transform:scale(3.4)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:.15;transform:scale(.9)}45%{opacity:1;transform:scale(1.07)}100%{transform:none}}
+@keyframes shine{to{transform:translateX(520%) skewX(-20deg)}}
+@keyframes dot{50%{opacity:.35}}
+
+html[data-theme=scifi]{
+  --bg:#050912;--panel:#0a1422;--ink:#d7f3ff;--mute:#7f9bb3;--line:rgba(65,230,255,.22);--accent:#41e6ff;--accent-ink:#021018;
+  --good:#3dffb0;--ok:#ffd166;--warn:#ff9f43;--bad:#ff4d6d;--info:#8b9dff;--track:rgba(65,230,255,.12);color-scheme:dark;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+}
+html[data-theme=scifi] .sf-only{display:block}
+html[data-theme=scifi] .sfi{display:inline}
+html[data-theme=scifi] .bar,html[data-theme=scifi] .clean-only{display:none}
+html[data-theme=scifi] body{background:radial-gradient(1100px 560px at 75% -8%,#0c2740 0,transparent 62%),var(--bg)}
+html[data-theme=scifi] main{position:relative;z-index:1}
+
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgfx .grid{position:absolute;inset:-60px;background-image:linear-gradient(rgba(65,230,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(65,230,255,.055) 1px,transparent 1px);background-size:48px 48px;animation:drift 14s linear infinite}
+.bgfx .scan{position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.2) 2px 3px);opacity:.45}
+.bgfx .vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6))}
+.bgfx .beam{display:none;position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(transparent,rgba(65,230,255,.15),transparent);animation:beam 2.6s linear infinite}
+body.running .bgfx .beam{display:block}
+
+html[data-theme=scifi] .top h1{font:600 17px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--accent);text-shadow:0 0 12px rgba(65,230,255,.7)}
+html[data-theme=scifi] .top h1::before{content:"";display:inline-block;width:8px;height:8px;margin-right:12px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);animation:dot 1.6s ease-in-out infinite}
+html[data-theme=scifi] .top .tools{font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+
+/* hero */
+html[data-theme=scifi] .hero{position:relative;overflow:hidden;background:#0a1422;border:1px solid var(--line);border-radius:4px;
+  grid-template-columns:1fr 270px;grid-template-areas:"lead radar" "act radar";gap:18px 22px;align-items:center;box-shadow:0 0 40px rgba(65,230,255,.07)}
+html[data-theme=scifi] .hero::before{content:"";display:none;position:absolute;left:-50%;top:50%;width:200%;aspect-ratio:1;
+  background:conic-gradient(transparent 0 72%,var(--accent) 88%,transparent 100%);animation:spinc 3.2s linear infinite;z-index:0}
+html[data-theme=scifi] .running .hero::before{display:block}
+html[data-theme=scifi] .hero::after{content:"";position:absolute;inset:1px;background:#0a1422;border-radius:3px;z-index:0}
+html[data-theme=scifi] .hero>*{position:relative;z-index:1}
+html[data-theme=scifi] .lead{grid-area:lead}
+html[data-theme=scifi] .act{grid-area:act;min-width:0}
+html[data-theme=scifi] .hero .tag{font:12px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.scorewrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.stext{min-width:0;flex:1 1 230px}
+html[data-theme=scifi] .score .w{font:600 28px/1.1 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 16px currentColor}
+html[data-theme=scifi] .score .n{display:none}
+html[data-theme=scifi] .head{font:14.5px/1.5 var(--mono);margin-top:10px}
+html[data-theme=scifi] .head::before{content:"> ";color:var(--accent)}
+html[data-theme=scifi] .head::after{content:"_";color:var(--accent);animation:blink 1s steps(2) infinite}
+html[data-theme=scifi] .hero .sub{font-family:var(--mono);font-size:12px}
+
+.ring{position:relative;width:176px;height:176px;flex:none;color:var(--mute)}
+.ring svg{width:100%;height:100%;display:block}
+.ring .trk{fill:none;stroke:rgba(65,230,255,.14);stroke-width:7}
+.ring .ticks{fill:none;stroke:currentColor;stroke-opacity:.55;stroke-width:3;stroke-dasharray:1.5 7;transform-origin:80px 80px;animation:spin 45s linear infinite}
+.ring .val,.ring .glow{fill:none;stroke:currentColor;stroke-linecap:round;stroke-dasharray:427.26;stroke-dashoffset:427.26;transform:rotate(-90deg);transform-origin:80px 80px;transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)}
+.ring .val{stroke-width:7}.ring .glow{stroke-width:16;opacity:.16}
+.ring .rn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:inherit}
+.ring .rn b{font:600 46px/1 var(--mono);text-shadow:0 0 18px currentColor;font-variant-numeric:tabular-nums}
+.ring .rn small{font:12px var(--mono);color:var(--mute);margin-top:4px;letter-spacing:.1em}
+html[data-theme=scifi] .ring{display:block}
+
+/* radar */
+html[data-theme=scifi] .radarbox{grid-area:radar;display:flex;flex-direction:column;align-items:center;gap:8px}
+#radar{width:100%;max-width:262px;height:auto;display:block}
+#radar .rg{fill:none;stroke:rgba(65,230,255,.26);stroke-width:1}
+#radar .rg.dash{stroke-dasharray:2 5;stroke:rgba(65,230,255,.35)}
+#radar .cross{stroke:rgba(65,230,255,.14);stroke-width:1}
+#radar .sweep{transform-origin:130px 130px;animation:spin 3.6s linear infinite}
+#radar .wedge{fill:url(#sw)}
+#radar .edge{stroke:var(--accent);stroke-width:1.5;stroke-opacity:.9}
+#radar .pulse{fill:none;stroke:var(--accent);stroke-width:1.2;opacity:0;transform-origin:130px 130px;animation:rpulse 3.2s ease-out infinite}
+#radar .pulse.p2{animation-delay:1.6s}
+#radar .you{fill:var(--accent)}
+#radar .blip{--c:var(--info)}
+#radar .blip.own{--c:var(--accent)}#radar .blip.loud{--c:var(--bad)}#radar .blip.mid{--c:var(--ok)}
+#radar .blip.calm{--c:var(--info)}#radar .blip.dev{--c:var(--good)}#radar .blip.gw{--c:#fff}
+#radar .blip .dot{fill:var(--c);opacity:.9}
+#radar .blip .halo{fill:none;stroke:var(--c);stroke-width:1.2;opacity:0;transform-box:fill-box;transform-origin:center;animation:halo 3.6s linear infinite;animation-delay:var(--d,0s)}
+.rstat{font:12px var(--mono);letter-spacing:.24em;color:var(--accent);text-transform:uppercase}
+.running .rstat{animation:blink 1s steps(2) infinite}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;font:11px var(--mono);color:var(--mute)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c);box-shadow:0 0 6px var(--c)}
+
+/* buttons + progress */
+html[data-theme=scifi] .btn{position:relative;overflow:hidden;background:rgba(65,230,255,.08);color:var(--accent);border:1px solid var(--accent);border-radius:3px;
+  font:600 14px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:14px 18px;box-shadow:0 0 16px rgba(65,230,255,.25),inset 0 0 16px rgba(65,230,255,.08)}
+html[data-theme=scifi] .btn:hover:not(:disabled){background:rgba(65,230,255,.2);filter:none}
+html[data-theme=scifi] .btn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg)}
+html[data-theme=scifi] .btn:hover:not(:disabled)::after{animation:shine .7s ease}
+html[data-theme=scifi] .act .hint{font:11.5px var(--mono)}
+html[data-theme=scifi] .prog .step{font:13px var(--mono);color:var(--accent)}
+html[data-theme=scifi] .prog .step::after{content:"_";animation:blink 1s steps(2) infinite}
+html[data-theme=scifi] .prog .pb{height:8px;border-radius:2px;background:rgba(65,230,255,.1)}
+html[data-theme=scifi] .prog .pb i{border-radius:0;background:repeating-linear-gradient(90deg,var(--accent) 0 7px,transparent 7px 10px);box-shadow:0 0 10px var(--accent)}
+html[data-theme=scifi] .prog .live{font:12.5px var(--mono);color:var(--good)}
+#spark{width:100%;height:26px;margin-top:2px}
+#spark polyline{fill:none;stroke:var(--good);stroke-width:1.6;vector-effect:non-scaling-stroke;filter:none}
+
+/* cards */
+html[data-theme=scifi] .card{position:relative;background:linear-gradient(180deg,rgba(16,32,52,.92),rgba(8,16,28,.92));border:1px solid var(--line);border-radius:3px;--c:var(--accent)}
+html[data-theme=scifi] .card.tone-good{--c:var(--good)}html[data-theme=scifi] .card.tone-ok{--c:var(--ok)}
+html[data-theme=scifi] .card.tone-warn{--c:var(--warn)}html[data-theme=scifi] .card.tone-bad{--c:var(--bad)}
+html[data-theme=scifi] .card::before,html[data-theme=scifi] .card::after{content:"";position:absolute;width:11px;height:11px;border:2px solid var(--c);pointer-events:none}
+html[data-theme=scifi] .card::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+html[data-theme=scifi] .card::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+html[data-theme=scifi] .card .k{font:11.5px var(--mono);letter-spacing:.18em;text-transform:uppercase}
+html[data-theme=scifi] .card .k b{box-shadow:0 0 8px var(--c)}
+html[data-theme=scifi] .card .v{font-family:var(--mono);font-weight:600;color:var(--c);text-shadow:0 0 14px var(--c)}
+html[data-theme=scifi] .card.empty .v{color:var(--mute);text-shadow:none}
+html[data-theme=scifi] .card .n,html[data-theme=scifi] .card .s,html[data-theme=scifi] .card .foot{font-family:var(--mono);font-size:12px}
+html[data-theme=scifi] .rev{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms)}
+html[data-theme=scifi] .pop .v{animation:pop .75s ease-out}
+
+/* lower sections */
+html[data-theme=scifi] section.block>h2,html[data-theme=scifi] details.adv>summary{font:600 14px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+html[data-theme=scifi] .item{background:rgba(10,20,34,.88);border-radius:3px;border-left-width:3px}
+html[data-theme=scifi] .item h3{font-size:14.5px}
+html[data-theme=scifi] .item .fix span{color:var(--accent);font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
+html[data-theme=scifi] details.adv{background:rgba(10,20,34,.88);border-radius:3px}
+html[data-theme=scifi] .advbody h3{font:600 12.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+html[data-theme=scifi] .chan .t{border-radius:1px;background:rgba(65,230,255,.08)}
+html[data-theme=scifi] .chan .t i{background:var(--info);opacity:.75}
+html[data-theme=scifi] .chan.mine .t i{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+html[data-theme=scifi] table,html[data-theme=scifi] dl.kv,html[data-theme=scifi] .chan{font-family:var(--mono)}
+html[data-theme=scifi] footer{font-family:var(--mono);font-size:11.5px}
+
+/* boot screen */
+#boot{position:fixed;inset:0;z-index:100;background:#03060c;display:none;place-items:center;transition:opacity .45s;cursor:pointer}
+html[data-theme=scifi] #boot{display:grid}
+#boot.out{opacity:0;pointer-events:none}
+#boot pre{margin:0;min-width:min(430px,86vw);font:14px/1.95 var(--mono);color:var(--accent);text-shadow:0 0 10px var(--accent);white-space:pre-wrap}
+#boot pre b{color:var(--good);font-weight:600}
+
+html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{animation:none!important;transition:none!important}
+@media (max-width:860px){html[data-theme=scifi] .hero{grid-template-columns:1fr;grid-template-areas:"lead" "radar" "act"}}
+@media (max-width:420px){.ring{width:150px;height:150px}.ring .rn b{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="bgfx sf-only" aria-hidden="true"><i class="grid"></i><i class="scan"></i><i class="beam"></i><i class="vig"></i></div>
+<div id="boot" aria-hidden="true"><pre id="bootlog"></pre></div>
+<main id="app">
+  <div class="top">
+    <h1>WiFi X-Ray</h1>
+    <div class="tools">
+      <label><input type="checkbox" id="priv"> Hide names and addresses</label>
+      <button class="link" id="theme" title="Switch between the sci-fi and the plain look">Theme: Sci-fi</button>
+      <label title="Turn all animation off to save battery and CPU"><input type="checkbox" id="fx" checked> Effects</label>
+      <span class="live-only"><button class="link" id="save">Save report</button></span>
+      <span class="live-only"><button class="link" id="quit">Quit</button></span>
+      <span id="stamp" class="tiny"></span>
+    </div>
+  </div>
+
+  <div class="hero" id="hero">
+    <div class="lead">
+      <div class="tag">Wi-Fi Health</div>
+      <div class="scorewrap">
+        <div class="ring sf-only" id="ring" aria-hidden="true">
+          <svg viewBox="0 0 160 160"><circle class="ticks" cx="80" cy="80" r="77"/><circle class="trk" cx="80" cy="80" r="68"/>
+            <circle class="glow" id="ringg" cx="80" cy="80" r="68"/><circle class="val" id="ringc" cx="80" cy="80" r="68"/></svg>
+          <div class="rn"><b id="ringn">--</b><small>/100</small></div>
+        </div>
+        <div class="stext">
+          <div class="score" id="score"></div>
+          <div class="bar" id="bar"><i></i></div>
+          <div class="head" id="head"></div>
+          <div class="sub" id="partial"></div>
+        </div>
+      </div>
+    </div>
+    <div class="radarbox sf-only" aria-hidden="true">
+      <svg id="radar" viewBox="0 0 260 260">
+        <defs><linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="54" y1="40" x2="130" y2="12">
+          <stop offset="0" stop-color="#41e6ff" stop-opacity="0"/><stop offset="1" stop-color="#41e6ff" stop-opacity=".55"/></linearGradient></defs>
+        <circle class="rg" cx="130" cy="130" r="30"/><circle class="rg" cx="130" cy="130" r="60"/>
+        <circle class="rg" cx="130" cy="130" r="90"/><circle class="rg" cx="130" cy="130" r="115"/>
+        <circle class="rg dash" cx="130" cy="130" r="125"/>
+        <line class="cross" x1="130" y1="8" x2="130" y2="252"/><line class="cross" x1="8" y1="130" x2="252" y2="130"/>
+        <circle class="pulse" cx="130" cy="130" r="115"/><circle class="pulse p2" cx="130" cy="130" r="115"/>
+        <g class="sweep"><path class="wedge" d="M130 130 L54.2 39.6 A118 118 0 0 1 130 12 Z"/><line class="edge" x1="130" y1="130" x2="130" y2="12"/></g>
+        <g id="blips"></g>
+        <circle class="you" cx="130" cy="130" r="4"/>
+      </svg>
+      <div class="rstat" id="rstat">Standby</div>
+      <div class="legend">
+        <span style="--c:var(--accent)"><i></i>Yours</span><span style="--c:var(--bad)"><i></i>Loud overlap</span>
+        <span style="--c:var(--ok)"><i></i>Overlap</span><span style="--c:var(--info)"><i></i>Other</span><span style="--c:var(--good)"><i></i>Device</span>
+      </div>
+    </div>
+    <div class="act live-only">
+      <button class="btn" id="run">Run full check</button>
+      <div class="hint">About 40 seconds. Uses roughly 100 MB of data.</div>
+      <div class="prog" aria-live="polite">
+        <div class="step" id="step"></div>
+        <div class="pb"><i id="pbar"></i></div>
+        <div class="live" id="live"></div>
+        <svg id="spark" class="sf-only" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <section class="block">
+    <h2>What to do</h2>
+    <div class="advice" id="advice"></div>
+  </section>
+
+  <details class="adv" id="adv">
+    <summary>Advanced details</summary>
+    <div class="advbody" id="advbody"></div>
+  </details>
+
+  <footer>WiFi X-Ray <span id="ver"></span>. Read-only: it never changes your router or devices, and nothing runs until you click a button.</footer>
+</main>
+
+<script>
+"use strict";
+const BOOT = __BOOT__;
+const REPORT = !!BOOT.report;
+const BAND = {"2g": "2.4 GHz", "5g": "5 GHz", "6g": "6 GHz"};
+const CARDS = [
+  ["signal", "Signal", "wifi"], ["speed", "Speed", "speed"], ["latency", "Latency", "latency"],
+  ["channel", "Channel", "wifi"], ["devices", "Devices", "devices"]
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pii = s => `<span class="pii">${esc(s)}</span>`;
+const dash = v => (v === null || v === undefined || v === "") ? "Unknown" : esc(v);
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
+let S = null, polling = false, busy = false;
+
+if (REPORT) document.body.classList.add("report");
+
+/* ---------- rendering ---------- */
+function render(s) {
+  S = s;
+  const v = s.view, running = s.job && s.job.running;
+  $("app").classList.toggle("running", !!running);
+  $("ver").textContent = "v" + s.version;
+  document.body.classList.toggle("running", !!running);
+  $("stamp").textContent = REPORT ? "Report from " + new Date(s.generated).toLocaleString() : "";
+  renderHero(v);
+  renderCards(s, running);
+  renderAdvice(s);
+  renderAdvanced(s);
+  renderRadar(s);
+  renderSpark(s);
+  if (!REPORT) {
+    $("run").disabled = !!running;
+    $("save").disabled = !Object.keys(s.times || {}).length;
+    $("step").textContent = running ? s.job.step : "";
+    $("pbar").style.width = (running ? s.job.pct : 0) + "%";
+    $("live").textContent = running && s.job.live != null ? s.job.live + " Mbps right now" : "";
+    $("run").textContent = running ? "Scanning..." : Object.keys(s.times || {}).length ? "Run full check again" : "Run full check";
+  }
+}
+
+function renderHero(v) {
+  const sc = $("score"), bar = $("bar"), ring = $("ring");
+  if (v.score === null) {
+    sc.innerHTML = `<span class="n tone-info">--<small>/100</small></span><span class="w sfi tone-${v.offline ? "bad" : "info"}">${v.offline ? "Offline" : "Standby"}</span>`;
+    bar.style.color = "var(--mute)"; bar.firstElementChild.style.width = "0";
+    ring.style.color = v.offline ? "var(--bad)" : "var(--mute)"; setRing(0); showScore(null);
+    setHead($("head"), v.headline || (REPORT ? "No results in this report." : "Run a check to see how your Wi-Fi is doing."));
+    $("partial").textContent = "";
+    return;
+  }
+  sc.innerHTML = `<span class="n tone-${v.tone}">${v.score}<small>/100</small></span><span class="w tone-${v.tone}">${esc(v.label)}</span>`;
+  bar.style.color = `var(--${v.tone})`; bar.firstElementChild.style.width = v.score + "%";
+  ring.style.color = `var(--${v.tone})`; setRing(v.score); showScore(v.score);
+  setHead($("head"), v.headline || "");
+  $("partial").textContent = v.checks < v.total_checks
+    ? `Based on ${v.checks} of ${v.total_checks} checks. Not yet measured: ${v.missing.join(", ")}.` : "";
+}
+
+let firstCards = true, cardsSig = "";
+const prevVal = {};
+function renderCards(s, running) {
+  const sig = JSON.stringify([s.view.cards, s.times, s.errors, !!running]);
+  if (sig === cardsSig) return;                // nothing changed: leave the DOM (and its animations) alone
+  cardsSig = sig;
+  const cards = s.view.cards || {}, rev = firstCards;
+  firstCards = false;
+  $("cards").innerHTML = CARDS.map(([key, title, task], i) => {
+    const c = cards[key], when = hhmm((s.times || {})[task]);
+    const err = (s.errors || {})[task];
+    const btn = REPORT ? "" : `<button class="link" data-task="${task}" ${running ? "disabled" : ""}>${c ? "Run again" : "Run"}</button>`;
+    const cls = (rev ? "rev " : "") + `" style="--i:${i}`;
+    if (!c) {
+      delete prevVal[key];
+      return `<div class="card empty ${cls}"><div class="k"><b></b>${title}</div><div class="v">--</div>
+        <div class="n tone-bad">${err ? "Test failed" : ""}</div><div class="s">${err ? esc(err) : "Not tested yet"}</div>
+        <div class="foot"><span></span>${btn}</div></div>`;
+    }
+    const pop = !rev && prevVal[key] !== c.value + "|" + when ? "pop " : "";
+    prevVal[key] = c.value + "|" + when;
+    const sub = key === "devices" ? "" : esc(c.sub || "");
+    return `<div class="card ${pop}tone-${c.tone} ${cls}"><div class="k"><b></b>${title}</div>
+      <div class="v">${esc(c.value)}${c.unit ? `<small>${esc(c.unit)}</small>` : ""}</div>
+      <div class="n tone-${c.tone === "info" ? "info" : c.tone}">${esc(c.note)}</div>
+      <div class="s">${key === "devices" ? pii(c.sub) : sub}</div>
+      <div class="foot"><span>${when}</span>${btn}</div></div>`;
+  }).join("");
+}
+
+function renderAdvice(s) {
+  const a = s.view.advice || [];
+  if (!a.length) {
+    $("advice").innerHTML = `<div class="empty-note">${REPORT ? "Nothing to show." : "Recommendations appear here after your first check."}</div>`;
+    return;
+  }
+  $("advice").innerHTML = a.map(i => `<div class="item ${i.sev}"><h3>${esc(i.title)}</h3><p>${esc(i.detail)}</p>` +
+    (i.fix ? `<div class="fix"><span>How to improve:</span> ${esc(i.fix)}</div>` : "") + `</div>`).join("");
+}
+
+function kv(rows) {
+  return `<dl class="kv">${rows.filter(r => r).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+
+function renderAdvanced(s) {
+  const out = [], link = s.wifi && s.wifi.link, ip = s.ip, ch = s.channels;
+  if (!REPORT) out.push(`<div class="plan"><label for="plan">Your internet plan speed (optional):</label>
+    <input id="plan" type="number" min="1" step="1" placeholder="Mbps" value="${s.plan || ""}"><span class="tiny">Makes the speed score more accurate.</span></div>`);
+
+  const left = [], right = [];
+  if (link) {
+    left.push(`<div><h3>Current connection</h3>${kv([
+      ["Network name", link.ssid ? pii(link.ssid) : "Hidden by the system"],
+      ["Router address (gateway)", ip ? pii(ip.gateway || "Unknown") : "Unknown"],
+      ["This computer's IP", ip ? pii(ip.ip || "Unknown") : "Unknown"],
+      ["Band", BAND[link.band]], ["Channel", `${link.channel} (${link.width} MHz${link.width_guess ? ", assumed" : ""})`],
+      ["Signal", `${link.signal} dBm`], link.noise != null ? ["Noise", `${link.noise} dBm`] : null,
+      ["Link speed", link.rate ? `${link.rate} Mbps` : "Unknown"], ["Security", dash(link.security)],
+      ["Wi-Fi standard", dash(link.phy)], link.bssid ? ["Access point ID", pii(link.bssid)] : null,
+      ch && ch.own_busy != null ? ["Channel busy", `${ch.own_busy}%`] : null])}</div>`);
+  } else if (s.wifi) {
+    left.push(`<div><h3>Current connection</h3><p class="tiny">This computer is not connected to Wi-Fi.</p></div>`);
+  }
+  const lat = s.latency;
+  if (lat) {
+    const row = (name, x) => x ? `<tr><td>${name}</td><td class="num">${x.avg ?? "-"}</td><td class="num">${x.min ?? "-"}</td><td class="num">${x.max ?? "-"}</td><td class="num">${x.jitter ?? "-"}</td><td class="num">${x.loss ?? "-"}%</td></tr>` : "";
+    right.push(`<div><h3>Latency and packet loss</h3><div class="scroll"><table><tr><th></th><th class="num">Avg ms</th><th class="num">Min</th><th class="num">Max</th><th class="num">Jitter</th><th class="num">Lost</th></tr>
+      ${row("Router (your Wi-Fi)", lat.gateway)}${row("Internet (1.1.1.1)", lat.internet)}</table></div></div>`);
+  }
+  const sp = s.speed;
+  if (sp && !sp.error) {
+    right.push(`<div><h3>Speed test</h3>${kv([["Download", sp.down + " Mbps"], ["Upload", sp.up + " Mbps"], ["Ping when idle", sp.idle + " ms"],
+      ["Ping when busy", sp.loaded != null ? sp.loaded + " ms" : "Unknown"], ["Server", esc(sp.server)], ["Data used", "about " + sp.mb_used + " MB"]])}</div>`);
+  }
+  if (left.length || right.length) out.push(`<div class="cols"><div style="display:grid;gap:22px">${left.join("")}</div><div style="display:grid;gap:22px">${right.join("")}</div></div>`);
+
+  if (ch && ch.map && ch.map.length) {
+    const max = Math.max(3, ...ch.map.map(r => r.score));
+    out.push(`<div><h3>Channel congestion on ${BAND[ch.band]}</h3>
+      <p class="tiny" style="margin:0 0 8px">Longer bar means more overlapping neighbour signal. Your channel is highlighted.${ch.best && ch.best.change ? ` Least crowded: channel ${ch.best.channel}.` : ""}</p>
+      ${ch.map.map(r => `<div class="chan ${r.mine ? "mine" : ""}"><span>${r.channel}</span><span class="t"><i style="width:${Math.round(100 * r.score / max)}%"></i></span>
+      <span>${r.aps} network${r.aps === 1 ? "" : "s"}${r.mine ? ", you" : ""}</span></div>`).join("")}</div>`);
+  }
+  if (ch && ch.neighbors && ch.neighbors.length) {
+    const rows = ch.neighbors.slice().sort((a, b) => b.signal - a.signal).slice(0, 60);
+    out.push(`<div><h3>Nearby Wi-Fi networks (${ch.neighbors.length})</h3><div class="scroll"><table>
+      <tr><th>Name</th><th>Band</th><th class="num">Channel</th><th class="num">Width</th><th class="num">Signal</th><th>Security</th><th>Effect on you</th></tr>
+      ${rows.map(n => `<tr class="${n.mine ? "mine" : ""}"><td>${n.ssid ? pii(n.ssid) : "(hidden)"}${n.mine ? " (yours)" : ""}</td><td>${BAND[n.band]}</td>
+        <td class="num">${n.channel}</td><td class="num">${n.width}</td><td class="num">${n.signal} dBm</td><td>${dash(n.security)}</td>
+        <td>${n.mine ? "-" : n.hit ? (n.level === "strong" ? "Loud overlap" : n.level === "audible" ? "Overlaps" : "Faint overlap") : "No overlap"}</td></tr>`).join("")}</table></div></div>`);
+  }
+  const dv = s.devices;
+  if (dv && dv.devices) {
+    out.push(`<div><h3>Devices on your network (${dv.devices.length})</h3><div class="scroll"><table>
+      <tr><th>Name</th><th>IP address</th><th>Maker</th><th>Hardware address</th></tr>
+      ${dv.devices.map(d => `<tr class="${d.me ? "mine" : ""}"><td>${pii(d.name || (d.gateway ? "Router" : "Unnamed device"))}${d.me ? " (this computer)" : d.gateway ? " (router)" : ""}</td>
+        <td>${pii(d.ip)}</td><td>${d.vendor ? esc(d.vendor) : d.random_mac ? "Private address (likely a phone)" : "Unknown"}</td><td>${d.mac ? pii(d.mac) : "-"}</td></tr>`).join("")}</table></div></div>`);
+  }
+  const br = s.view.breakdown || [];
+  if (br.length) {
+    out.push(`<div><h3>How the score is made</h3><div class="scroll"><table><tr><th>Check</th><th class="num">Score</th><th class="num">Weight</th><th>Measured</th></tr>
+      ${br.map(b => `<tr><td>${esc(b.name)}</td><td class="num">${b.score}</td><td class="num">${b.weight}</td><td>${esc(b.detail)}</td></tr>`).join("")}</table></div>
+      <p class="tiny">A weighted average of the checks that have run. It is this tool's own summary, not an industry standard.</p></div>`);
+  }
+  const notes = (s.notes || []).slice(), errs = Object.entries(s.errors || {});
+  if (errs.length || notes.length) {
+    out.push(`<div><h3>Limits of this scan</h3>${errs.map(([k, e]) => `<div class="err">${esc(k)} test failed: ${esc(e)}</div>`).join("")}
+      <ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`);
+  }
+  if (!out.length || (out.length === 1 && !REPORT)) out.push(`<p class="tiny">Technical details appear here after a check.</p>`);
+  const keep = document.activeElement && document.activeElement.id === "plan";
+  if (!keep) $("advbody").innerHTML = out.join("");
+}
+
+/* ---------- sci-fi effects ---------- */
+const root = document.documentElement;
+const fxOn = () => root.dataset.fx !== "off" && root.dataset.theme === "scifi";
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+function syncToggles() {
+  $("theme").textContent = "Theme: " + (root.dataset.theme === "scifi" ? "Sci-fi" : "Clean");
+  $("fx").checked = root.dataset.fx !== "off";
+}
+const RING = 427.26;
+function setRing(score) {
+  const off = RING * (1 - score / 100);
+  $("ringc").style.strokeDashoffset = off; $("ringg").style.strokeDashoffset = off;
+}
+let shownScore = null, raf = 0;
+function showScore(to) {                       // count-up, only when the number actually changes
+  const el = $("ringn");
+  if (to === null) { shownScore = null; el.textContent = "--"; return; }
+  if (to === shownScore) return;
+  const from = shownScore === null ? 0 : shownScore; shownScore = to;
+  cancelAnimationFrame(raf);
+  if (!fxOn()) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 1000), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+let shownHead = null, scr = 0;
+function setHead(el, text) {                   // "decoding" text effect when the headline changes
+  if (text === shownHead) return;
+  shownHead = text; el.setAttribute("aria-label", text); clearInterval(scr);
+  if (!fxOn() || !text) { el.textContent = text; return; }
+  const glyphs = "#%<>/\\|01", n = 16; let f = 0;
+  scr = setInterval(() => {
+    f++;
+    const keep = Math.floor(text.length * f / n);
+    el.textContent = text.slice(0, keep) + Array.from(text.slice(keep), c => c === " " ? " " : glyphs[(Math.random() * glyphs.length) | 0]).join("");
+    if (f >= n) { clearInterval(scr); el.textContent = text; }
+  }, 32);
+}
+
+const SWEEP = 3.6;                             // seconds per radar turn (matches the CSS)
+function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function blip(theta, r, cls, size, title) {
+  const rad = theta * Math.PI / 180, x = 130 + r * Math.sin(rad), y = 130 - r * Math.cos(rad);
+  const d = (theta / 360 * SWEEP).toFixed(2);  // the ping fires when the sweep line passes the blip
+  return `<g class="blip ${cls}" style="--d:${d}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${title ? `<title>${esc(title)}</title>` : ""}<circle class="halo" r="${size}"/><circle class="dot" r="${size}"/></g>`;
+}
+let radarSig = "";
+function renderRadar(s) {
+  const running = !!(s.job && s.job.running), priv = document.body.classList.contains("priv");
+  const sig = JSON.stringify([(s.times || {}).wifi, (s.times || {}).devices, running, priv]);
+  if (sig === radarSig) return;                // rebuild only when data changes, so the sweep never restarts
+  radarSig = sig;
+  const out = [], ch = s.channels, dv = s.devices && s.devices.devices;
+  if (ch) {
+    for (const n of ch.neighbors.slice().sort((a, b) => b.signal - a.signal).slice(0, 40)) {
+      const sg = Math.max(-95, Math.min(-30, n.signal)), r = 22 + (-30 - sg) / 65 * 92;
+      const theta = hash((n.bssid || n.ssid || "") + ":" + n.channel) % 360;
+      const cls = n.mine ? "own" : n.hit ? (n.level === "strong" ? "loud" : "mid") : "calm";
+      const size = n.mine ? 5.5 : n.level === "strong" ? 4.5 : n.level === "audible" ? 3.6 : 2.8;
+      out.push(blip(theta, r, cls, size, priv ? "" : `${n.ssid || "(hidden)"}  ch ${n.channel}  ${n.signal} dBm`));
+    }
+  }
+  if (dv) dv.forEach((d, i) => out.push(blip((360 * i / dv.length + 14) % 360, 125, d.gateway ? "gw" : "dev", d.me ? 3.8 : 3,
+    priv ? "" : (d.name || d.ip) + (d.gateway ? " (router)" : d.me ? " (this computer)" : ""))));
+  $("blips").innerHTML = out.join("");
+  $("rstat").textContent = running ? "Scanning" : ch ? `${ch.neighbors.length} networks${dv ? ", " + dv.length + " devices" : ""}` : "Standby";
+}
+
+let hist = [];
+function renderSpark(s) {
+  const svg = $("spark"), run = !!(s.job && s.job.running);
+  if (!run) { hist = []; svg.innerHTML = ""; return; }
+  if (s.job.live != null) { hist.push(s.job.live); if (hist.length > 30) hist.shift(); }
+  if (hist.length < 2) { svg.innerHTML = ""; return; }
+  const max = Math.max(...hist, 1), dx = 120 / (hist.length - 1);
+  svg.innerHTML = `<polyline points="${hist.map((v, i) => `${(i * dx).toFixed(1)},${(24 - v / max * 22).toFixed(1)}`).join(" ")}"/>`;
+}
+
+function boot() {                              // one short intro; click to skip; skipped when effects are off
+  const el = $("boot");
+  return new Promise(done => {
+    if (!el || REPORT || !fxOn()) { if (el) el.remove(); return done(); }
+    const lines = ["WIFI X-RAY", "> calibrating sensors ........ <b>OK</b>", "> radio interface ........... <b>READY</b>", "> awaiting operator command"];
+    let i = 0, ended = false;
+    const end = () => { if (ended) return; ended = true; el.classList.add("out"); setTimeout(() => { el.remove(); done(); }, 450); };
+    const next = () => { if (ended) return; if (i < lines.length) { $("bootlog").innerHTML += lines[i++] + "\n"; setTimeout(next, 230); } else setTimeout(end, 350); };
+    el.addEventListener("click", end);
+    next();
+  });
+}
+
+/* ---------- actions (live page only) ---------- */
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {cache: "no-store"} : {
+    method: "POST", headers: {"Content-Type": "application/json", "X-WiFiXRay": BOOT.token}, body: JSON.stringify(body)});
+  return r;
+}
+async function refresh() {
+  try { render(await (await api("/api/state")).json()); } catch (e) { /* server stopped */ }
+}
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    for (;;) {
+      await refresh();
+      if (!S || !S.job.running) break;
+      await new Promise(r => setTimeout(r, 600));
+    }
+  } finally { polling = false; }
+}
+async function start(task) {
+  if (busy) return;
+  busy = true;
+  try {
+    await api("/api/run", {task});
+    await poll();
+  } finally { busy = false; }
+}
+
+if (REPORT) {
+  $("boot").remove();                          // the intro screen is for the live page only
+  render(BOOT.report);
+  $("adv").open = true;
+} else {
+  $("run").addEventListener("click", () => start("full"));
+  $("cards").addEventListener("click", e => { const b = e.target.closest("button[data-task]"); if (b && !b.disabled) start(b.dataset.task); });
+  $("save").addEventListener("click", () => { location.href = "/report?download=1"; });
+  $("quit").addEventListener("click", async () => {
+    if (!confirm("Stop WiFi X-Ray?")) return;
+    await api("/api/quit", {}); document.body.innerHTML = "<main><p>WiFi X-Ray has stopped. You can close this tab.</p></main>";
+  });
+  $("advbody").addEventListener("change", async e => {
+    if (e.target.id === "plan") { await api("/api/plan", {plan: e.target.value}); refresh(); }
+  });
+  boot().then(refresh);
+}
+$("priv").addEventListener("change", e => { document.body.classList.toggle("priv", e.target.checked); radarSig = ""; if (S) renderRadar(S); });
+syncToggles();
+$("theme").addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "scifi" ? "clean" : "scifi"; store("wfx-theme", root.dataset.theme); syncToggles();
+});
+$("fx").addEventListener("change", e => { root.dataset.fx = e.target.checked ? "on" : "off"; store("wfx-fx", root.dataset.fx); });
+</script>
+</body>
+</html>
