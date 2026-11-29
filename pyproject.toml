@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wifixray"
+version = "1.0.0"
+description = "A lightweight, read-only Wi-Fi diagnostic tool with a local web dashboard (standard library only)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+wifixray = "wifixray.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["wifixray*"]
+
+[tool.setuptools.package-data]
+wifixray = ["ui/*.html"]
